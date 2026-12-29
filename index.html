@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MiFit">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#1f2937">
   <title>MiFit</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -15,11 +15,14 @@
   <main>
     <section id="inicio" class="vista activa">
       <h1>Inicio</h1>
+      <div class="tarjeta principal"><span>Último peso</span><strong id="r-peso">—</strong></div>
       <div class="tarjetas">
-        <div class="tarjeta"><span>Último peso</span><strong id="r-peso">—</strong></div>
         <div class="tarjeta"><span>IMC</span><strong id="r-imc">—</strong></div>
-        <div class="tarjeta"><span>Días esta semana</span><strong id="r-dias">0</strong></div>
         <div class="tarjeta"><span>Para tu meta</span><strong id="r-meta">—</strong></div>
+      </div>
+      <div class="tarjeta">
+        <span>Días entrenados esta semana</span><strong id="r-dias">0</strong>
+        <div class="semana" id="semana"></div>
       </div>
     </section>
 
@@ -63,11 +66,13 @@
   </main>
 
   <nav>
-    <button data-vista="inicio" class="activa">Inicio</button>
-    <button data-vista="peso">Peso</button>
-    <button data-vista="entrenos">Entrenos</button>
-    <button data-vista="perfil">Perfil</button>
+    <button data-vista="inicio" class="activa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+    <button data-vista="peso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Peso</button>
+    <button data-vista="entrenos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/></svg>Entrenos</button>
+    <button data-vista="perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
   </nav>
+
+  <div id="aviso" role="status"></div>
 
   <script src="db.js"></script>
   <script src="app.js"></script>

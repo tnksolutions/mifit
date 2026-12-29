@@ -7,10 +7,36 @@ const hoy = () => aISO(new Date());
 const bonita = (f) => new Date(f + 'T12:00').toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
 const porFecha = (a, b) => a.fecha.localeCompare(b.fecha);
 
-async function guardar() {
-  try { await DB.guardar(estado); }
+let temporizador;
+function avisar(texto) {
+  const a = $('#aviso');
+  a.textContent = texto;
+  a.classList.add('visible');
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => a.classList.remove('visible'), 2000);
+}
+
+async function guardar(mensaje = 'Guardado') {
+  try { await DB.guardar(estado); avisar(mensaje); }
   catch (e) { alert('No se pudo guardar: ' + e.message); }
   pintar();
+}
+
+// Los 7 días de la semana, marcando los entrenados
+function pintarSemana(fechas) {
+  const inicio = new Date(lunesDeEstaSemana() + 'T12:00');
+  $('#semana').replaceChildren(...['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((letra, i) => {
+    const d = new Date(inicio);
+    d.setDate(d.getDate() + i);
+    const iso = aISO(d);
+    const celda = document.createElement('div');
+    const numero = document.createElement('b');
+    numero.textContent = d.getDate();
+    celda.append(letra, numero);
+    if (fechas.has(iso)) { celda.classList.add('hecho'); celda.setAttribute('aria-label', `${bonita(iso)}: entrenado`); }
+    if (iso === hoy()) celda.classList.add('hoy');
+    return celda;
+  }));
 }
 
 function lunesDeEstaSemana() {
@@ -45,7 +71,7 @@ function grafico(pesos) {
   const puntos = datos.map((p, i) => `${x(i)},${y(p.kg)}`).join(' ');
   const circulos = datos.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.kg)}" r="3"/>`).join('');
   const etiquetas = (max === min ? [max] : [max, min]).map((v) => `<text x="0" y="${y(v) + 4}">${v}</text>`).join('');
-  return `<svg viewBox="0 0 320 135" role="img" aria-label="Evolución del peso">${etiquetas}<polyline points="${puntos}"/>${circulos}</svg>`;
+  return `<svg viewBox="0 0 320 135" role="img" aria-label="Evolución del peso">${etiquetas}<polygon points="40,130 ${puntos} 310,130"/><polyline points="${puntos}"/>${circulos}</svg>`;
 }
 
 function pintar() {
@@ -55,7 +81,9 @@ function pintar() {
   $('#r-peso').textContent = ultimo ? `${ultimo.kg} kg` : '—';
   $('#r-imc').textContent = ultimo && perfil.estatura ? (ultimo.kg / (perfil.estatura / 100) ** 2).toFixed(1) : '—';
   const desde = lunesDeEstaSemana();
-  $('#r-dias').textContent = new Set(entrenos.filter((e) => e.fecha >= desde && e.fecha <= hoy()).map((e) => e.fecha)).size;
+  const dias = new Set(entrenos.filter((e) => e.fecha >= desde && e.fecha <= hoy()).map((e) => e.fecha));
+  $('#r-dias').textContent = dias.size;
+  pintarSemana(dias);
   if (ultimo && perfil.meta) {
     const falta = +(perfil.meta - ultimo.kg).toFixed(1);
     $('#r-meta').textContent = falta === 0 ? '¡Lograda!' : `${falta > 0 ? '+' : ''}${falta} kg`;
@@ -63,13 +91,13 @@ function pintar() {
 
   $('#grafico').innerHTML = grafico(pesos);
   $('#l-pesos').replaceChildren(...[...pesos].reverse().map((p) =>
-    item(`${p.kg} kg`, bonita(p.fecha), () => { estado.pesos = estado.pesos.filter((q) => q !== p); guardar(); })));
+    item(`${p.kg} kg`, bonita(p.fecha), () => { estado.pesos = estado.pesos.filter((q) => q !== p); guardar('Borrado'); })));
 
   $('#l-entrenos').replaceChildren(...[...entrenos].reverse().map((e) => {
     const lineas = [bonita(e.fecha) + (e.minutos ? ` · ${e.minutos} min` : '')];
     e.ejercicios.forEach((j) => lineas.push(`${j.nombre}: ${j.series || '?'}×${j.reps || '?'}${j.kg ? ` · ${j.kg} kg` : ''}`));
     if (e.notas) lineas.push(e.notas);
-    return item(e.tipo, lineas.join('\n'), () => { estado.entrenos = estado.entrenos.filter((q) => q !== e); guardar(); });
+    return item(e.tipo, lineas.join('\n'), () => { estado.entrenos = estado.entrenos.filter((q) => q !== e); guardar('Borrado'); });
   }));
 
   $('#f-perfil').estatura.value = perfil.estatura ?? '';
@@ -153,8 +181,7 @@ $('#f-perfil').onsubmit = (ev) => {
   ev.preventDefault();
   const f = ev.target;
   estado.perfil = { estatura: Number(f.estatura.value) || null, meta: Number(f.meta.value) || null };
-  guardar();
-  alert('Perfil guardado');
+  guardar('Perfil guardado');
 };
 
 $('#add-ejercicio').onclick = filaEjercicio;
