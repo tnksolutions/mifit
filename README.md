@@ -11,7 +11,9 @@ Estilo basado en el perfil "Fitness/Gym App" de [ui-ux-pro-max](https://github.c
 - Progreso y récord por ejercicio (carga máxima por día). Usa siempre el mismo nombre.
 - Editar y borrar registros.
 - **Modo entrenamiento:** marca serie por serie, con descanso configurable (90 s por defecto), sonido y pantalla encendida si el iPhone lo permite. La sesión se conserva si la app se cierra.
-- "La última vez" sugiere subir 2.5 kg si completaste series y repeticiones (`SUBIDA_KG` en `sesion.js`).
+- **N.º de máquina:** al escribirlo se carga el ejercicio y lo que hiciste la última vez en ella. Récords y progreso se separan por máquina.
+- "La última vez" sugiere subir 2.5 kg o 5 lb si completaste series y repeticiones (`SUBIDA` en `sesion.js`).
+- **Kilos o libras:** por ejercicio; el peso corporal se elige en Perfil. Cambiar la unidad de un ejercicio no convierte los números.
 - Aviso de récord y calendario mensual.
 - Meta de días por semana.
 - Aviso si pasan 14 días sin exportar el respaldo JSON (el CSV no cuenta).

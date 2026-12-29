@@ -1,26 +1,35 @@
 // Modo entrenamiento: series marcadas una por una, descanso, "la última vez" y récords.
 // La sesión en curso se guarda en estado.sesion para no perderla si iOS cierra la app.
-const SUBIDA_KG = 2.5;
+const SUBIDA = { kg: 2.5, lb: 5 };
 let reloj = null, audio = null, bloqueo = null;
 
 const num = (v) => (Number(v) > 0 ? Number(v) : 0);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const persistir = () => DB.guardar(estado).catch((e) => alert('No se pudo guardar: ' + e.message));
 
-function ultimaVez(nombre) {
+// Dos máquinas distintas no tienen cargas comparables
+const mismo = (j, nombre, maquina) => clave(j.nombre) === clave(nombre) && String(j.maquina || '') === String(maquina || '');
+
+function buscarUltimo(coincide) {
   for (const e of [...estado.entrenos].reverse()) {
-    const j = e.ejercicios.find((x) => clave(x.nombre) === clave(nombre));
+    const j = e.ejercicios.findLast(coincide);
     if (j) return { ...j, fecha: e.fecha };
   }
   return null;
 }
 
+// Primero en la misma máquina; sin número, el último con ese nombre
+function ultimaVez(nombre, maquina) {
+  return buscarUltimo((j) => mismo(j, nombre, maquina))
+    || (maquina ? null : buscarUltimo((j) => clave(j.nombre) === clave(nombre)));
+}
+
 // Mayor carga registrada en un ejercicio (opcionalmente sin contar un entreno)
-function mejorCarga(nombre, excepto) {
+function mejorCarga(nombre, maquina, excepto) {
   let max = 0;
   estado.entrenos.forEach((e) => {
     if (e === excepto) return;
-    e.ejercicios.forEach((j) => { if (clave(j.nombre) === clave(nombre)) max = Math.max(max, num(j.kg)); });
+    e.ejercicios.forEach((j) => { if (mismo(j, nombre, maquina)) max = Math.max(max, aKg(num(j.kg), j.u)); });
   });
   return max;
 }
@@ -28,29 +37,31 @@ function mejorCarga(nombre, excepto) {
 // Sugiere subir solo si se completaron todas las series con las repeticiones objetivo
 function sugerencia(j) {
   const kg = num(j.kg);
+  const u = j.u || 'kg';
   const base = `La última vez (${bonita(j.fecha)}): ${describir(j)}.`;
   if (!kg) return { texto: base };
-  const nueva = kg + SUBIDA_KG;
-  if (!j.sets || !num(j.meta)) return { texto: `${base} Si completaste todo, prueba ${nueva} kg.`, kg: nueva };
+  const nueva = kg + SUBIDA[u];
+  if (!j.sets || !num(j.meta)) return { texto: `${base} Si completaste todo, prueba ${nueva} ${u}.`, kg: nueva };
   const cumplio = j.sets.length >= num(j.plan) && j.sets.every((s) => num(s.reps) >= num(j.meta) && num(s.kg) >= kg);
   return cumplio
-    ? { texto: `${base} Completaste todo: prueba ${nueva} kg.`, kg: nueva }
-    : { texto: `${base} Repite ${kg} kg hasta completar ${j.plan}×${j.meta}.` };
+    ? { texto: `${base} Completaste todo: prueba ${nueva} ${u}.`, kg: nueva }
+    : { texto: `${base} Repite ${kg} ${u} hasta completar ${j.plan}×${j.meta}.` };
 }
 
 function describir(j) {
-  if (j.sets) return j.sets.map((s) => (s.kg ? `${s.kg} kg×${s.reps || '?'}` : `${s.reps || '?'} reps`)).join(', ');
-  return `${j.series || '?'}×${j.reps || '?'}${j.kg ? ` con ${j.kg} kg` : ''}`;
+  const u = j.u || 'kg';
+  if (j.sets) return j.sets.map((s) => (s.kg ? `${s.kg} ${u}×${s.reps || '?'}` : `${s.reps || '?'} reps`)).join(', ');
+  return `${j.series || '?'}×${j.reps || '?'}${j.kg ? ` con ${j.kg} ${u}` : ''}`;
 }
 
 function ejercicioDesde(j) {
   const n = Math.min(num(j.plan) || num(j.series) || 3, 20);
   const meta = j.meta || j.reps || '';
   const sets = Array.from({ length: n }, (_, i) => ({ kg: j.sets?.[i]?.kg ?? j.kg ?? '', reps: meta, ok: false }));
-  return { nombre: j.nombre, meta, plan: n, sets };
+  return { nombre: j.nombre, maquina: j.maquina || '', u: j.u || 'kg', meta, plan: n, sets };
 }
 
-const ejercicioVacio = () => ({ nombre: '', meta: '', plan: 3, sets: [1, 2, 3].map(() => ({ kg: '', reps: '', ok: false })) });
+const ejercicioVacio = () => ({ nombre: '', maquina: '', u: estado.perfil.unidadCarga || 'kg', meta: '', plan: 3, sets: [1, 2, 3].map(() => ({ kg: '', reps: '', ok: false })) });
 
 function empezar(plantilla) {
   if (estado.sesion) return abrirSesion();
@@ -97,25 +108,47 @@ function pintarSesion() {
   $('#s-ejercicios').replaceChildren(...estado.sesion.ejercicios.map((ej) => {
     const caja = crear('div', { class: 'tarjeta ej' });
     const nombre = crear('input', { list: 'nombres', placeholder: 'Ejercicio', 'aria-label': 'Ejercicio' });
+    const maquina = crear('input', { inputmode: 'numeric', placeholder: 'N.º máq.', 'aria-label': 'Número de máquina' });
     nombre.value = ej.nombre;
-    nombre.onchange = () => {
-      ej.nombre = nombre.value.trim();
-      const previo = ultimaVez(ej.nombre);
-      // Si aún no escribiste nada, precarga lo de la última vez
-      if (previo && ej.sets.every((s) => !s.ok && !s.kg && !s.reps)) Object.assign(ej, ejercicioDesde(previo), { nombre: ej.nombre });
+    maquina.value = ej.maquina || '';
+    const sinTocar = () => ej.sets.every((s) => !s.ok && !s.kg && !s.reps);
+    // Si aún no escribiste nada en las series, precarga lo de la última vez
+    const precargar = (previo) => {
+      if (previo && sinTocar()) Object.assign(ej, ejercicioDesde(previo), { nombre: ej.nombre || previo.nombre, maquina: ej.maquina });
       persistir();
       pintarSesion();
     };
-    caja.append(nombre);
+    nombre.onchange = () => {
+      ej.nombre = nombre.value.trim();
+      precargar(ej.nombre && ultimaVez(ej.nombre, ej.maquina));
+    };
+    maquina.onchange = () => {
+      ej.maquina = maquina.value.trim();
+      const enMaquina = ej.maquina && buscarUltimo((j) => String(j.maquina || '') === ej.maquina && (!ej.nombre || clave(j.nombre) === clave(ej.nombre)));
+      if (enMaquina && !ej.nombre) ej.nombre = enMaquina.nombre;
+      precargar(enMaquina);
+    };
+    const cabeza = crear('div', { class: 'cabeza' });
+    cabeza.append(maquina, nombre);
+    caja.append(cabeza);
 
-    const previo = ej.nombre && ultimaVez(ej.nombre);
+    const unidades = crear('div', { class: 'unidades', role: 'group', 'aria-label': 'Unidad de carga' });
+    ['kg', 'lb'].forEach((u) => {
+      const b = crear('button', { type: 'button', 'aria-pressed': String((ej.u || 'kg') === u) }, u);
+      b.onclick = () => { ej.u = u; persistir(); pintarSesion(); };
+      unidades.append(b);
+    });
+    caja.append(unidades);
+
+    const previo = ej.nombre && ultimaVez(ej.nombre, ej.maquina);
     if (previo) {
       const s = sugerencia(previo);
       caja.append(crear('p', { class: 'pista' }, s.texto));
       if (s.kg) {
-        const usar = crear('button', { type: 'button', class: 'secundario' }, `Usar ${s.kg} kg`);
+        const usar = crear('button', { type: 'button', class: 'secundario' }, `Usar ${s.kg} ${previo.u || 'kg'}`);
         usar.onclick = () => {
           ej.sets.forEach((x) => { if (!x.ok) x.kg = String(s.kg); });
+          ej.u = previo.u || 'kg';
           persistir();
           pintarSesion();
         };
@@ -133,7 +166,7 @@ function pintarSesion() {
       };
       const ok = crear('button', { type: 'button', 'aria-label': `Marcar serie ${i + 1}`, 'aria-pressed': String(serie.ok) }, '✓');
       ok.onclick = () => marcar(ej, serie);
-      fila.append(crear('span', {}, String(i + 1)), campo('kg', 'Kg'), campo('reps', 'Reps'), ok);
+      fila.append(crear('span', {}, String(i + 1)), campo('kg', ej.u || 'kg'), campo('reps', 'Reps'), ok);
       caja.append(fila);
     });
 
@@ -166,9 +199,10 @@ function marcar(ej, serie) {
   pintarSesion();
   if (!serie.ok) return;
 
-  const antes = mejorCarga(ej.nombre);
-  const enSesion = Math.max(0, ...ej.sets.filter((s) => s.ok && s !== serie).map((s) => num(s.kg)));
-  if (antes && num(serie.kg) > Math.max(antes, enSesion)) avisar(`🏆 Nuevo récord en ${ej.nombre}: ${serie.kg} kg`, 4000);
+  const u = ej.u || 'kg';
+  const antes = mejorCarga(ej.nombre, ej.maquina);
+  const enSesion = Math.max(0, ...ej.sets.filter((s) => s.ok && s !== serie).map((s) => aKg(num(s.kg), u)));
+  if (antes && aKg(num(serie.kg), u) > Math.max(antes, enSesion) + 0.01) avisar(`🏆 Nuevo récord en ${ej.nombre}: ${serie.kg} ${u}`, 4000);
   descansar(estado.perfil.descanso || 90, siguiente());
 }
 
@@ -238,7 +272,7 @@ async function finalizar() {
     if (!sets.length) return null;
     const max = Math.max(...sets.map((x) => num(x.kg)));
     return {
-      nombre: ej.nombre, meta: ej.meta, plan: ej.plan, sets,
+      nombre: ej.nombre, maquina: ej.maquina || '', u: ej.u || 'kg', meta: ej.meta, plan: ej.plan, sets,
       series: String(sets.length), reps: String(Math.min(...sets.map((x) => num(x.reps)))), kg: max ? String(max) : ''
     };
   }).filter(Boolean);

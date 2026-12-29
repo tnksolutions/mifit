@@ -7,6 +7,13 @@ const hoy = () => aISO(new Date());
 const bonita = (f) => new Date(f + 'T12:00').toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
 const porFecha = (a, b) => a.fecha.localeCompare(b.fecha);
 
+// El peso corporal se guarda siempre en kg; las cargas, en la unidad de cada ejercicio
+const KG_POR_LB = 0.45359237;
+const aKg = (v, u) => Number(v) * (u === 'lb' ? KG_POR_LB : 1);
+const deKg = (kg, u) => Math.round((Number(kg) / (u === 'lb' ? KG_POR_LB : 1)) * 10) / 10;
+const unidadCuerpo = () => estado.perfil.unidad || 'kg';
+const mostrar = (kg) => deKg(kg, unidadCuerpo());
+
 let temporizador;
 function avisar(texto, ms = 2000) {
   const a = $('#aviso');
@@ -94,14 +101,19 @@ function grafico(valores, titulo) {
 // "Press banca" y "press banca " cuentan como el mismo ejercicio
 const clave = (nombre) => nombre.trim().toLowerCase();
 
+const titulo = (j) => (j.maquina ? `${j.nombre} · máq. ${j.maquina}` : j.nombre);
+
 function historialEjercicios() {
   const mapa = new Map();
   estado.entrenos.forEach((e) => e.ejercicios.forEach((j) => {
-    const k = clave(j.nombre);
-    if (!mapa.has(k)) mapa.set(k, { nombre: j.nombre, dias: new Map() });
+    const k = `${clave(j.nombre)}|${j.maquina || ''}`;
+    if (!mapa.has(k)) mapa.set(k, {});
     const dato = mapa.get(k);
+    dato.dias ??= new Map();
     dato.nombre = j.nombre;
-    const kg = Number(j.kg);
+    dato.etiqueta = titulo(j);
+    const kg = aKg(j.kg, j.u);
+    dato.u = j.u || 'kg';
     if (kg > 0) dato.dias.set(e.fecha, Math.max(kg, dato.dias.get(e.fecha) || 0));
   }));
   return mapa;
@@ -109,13 +121,13 @@ function historialEjercicios() {
 
 function pintarProgreso() {
   const mapa = historialEjercicios();
-  $('#nombres').replaceChildren(...[...mapa.values()].map((d) => new Option(d.nombre)));
+  $('#nombres').replaceChildren(...[...new Set([...mapa.values()].map((d) => d.nombre))].map((n) => new Option(n)));
   const conCarga = [...mapa].filter(([, d]) => d.dias.size).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre));
   $('#progreso').hidden = !conCarga.length;
   if (!conCarga.length) return;
   const sel = $('#sel-ejercicio');
   const anterior = sel.value;
-  sel.replaceChildren(...conCarga.map(([k, d]) => new Option(d.nombre, k)));
+  sel.replaceChildren(...conCarga.map(([k, d]) => new Option(d.etiqueta, k)));
   if (conCarga.some(([k]) => k === anterior)) sel.value = anterior;
   pintarEjercicio();
 }
@@ -126,8 +138,8 @@ function pintarEjercicio() {
   const dias = [...dato.dias].sort((a, b) => a[0].localeCompare(b[0]));
   const record = Math.max(...dias.map((d) => d[1]));
   const fecha = dias.find((d) => d[1] === record)[0];
-  $('#record').textContent = `Récord: ${record} kg (${bonita(fecha)})` + (dias.length < 2 ? '. El gráfico aparece con dos días registrados.' : '');
-  $('#grafico-ejercicio').innerHTML = grafico(dias.map((d) => d[1]), 'Carga máxima por día');
+  $('#record').textContent = `Récord: ${deKg(record, dato.u)} ${dato.u} (${bonita(fecha)})` + (dias.length < 2 ? '. El gráfico aparece con dos días registrados.' : '');
+  $('#grafico-ejercicio').innerHTML = grafico(dias.map((d) => deKg(d[1], dato.u)), 'Carga máxima por día');
 }
 
 // Un botón por cada tipo de entreno, con los más recientes primero
@@ -174,7 +186,7 @@ function pintarCalendario() {
   if (diaElegido?.startsWith(aISO(mes).slice(0, 7))) {
     const delDia = estado.entrenos.filter((e) => e.fecha === diaElegido);
     lineas.push('', bonita(diaElegido) + (delDia.length ? '' : ': descanso'));
-    delDia.forEach((e) => lineas.push(e.tipo, ...e.ejercicios.map((j) => `· ${j.nombre}: ${describir(j)}`)));
+    delDia.forEach((e) => lineas.push(e.tipo, ...e.ejercicios.map((j) => `· ${titulo(j)}: ${describir(j)}`)));
   }
   detalle.textContent = lineas.join('\n');
 }
@@ -211,15 +223,20 @@ function diasSinRespaldo() {
   return referencia ? Math.round((new Date(hoy()) - new Date(referencia)) / 864e5) : 0;
 }
 
+function rotularUnidad(u) {
+  document.querySelectorAll('.u-cuerpo').forEach((e) => (e.textContent = u));
+  [$('#f-peso').kg, $('#f-perfil').meta].forEach((i) => (i.max = u === 'lb' ? 900 : 400));
+}
+
 function pintar() {
   const { perfil, pesos, entrenos } = estado;
   const ultimo = pesos.at(-1);
 
-  $('#r-peso').textContent = ultimo ? `${ultimo.kg} kg` : '—';
+  $('#r-peso').textContent = ultimo ? `${mostrar(ultimo.kg)} ${unidadCuerpo()}` : '—';
   $('#r-imc').textContent = ultimo && perfil.estatura ? (ultimo.kg / (perfil.estatura / 100) ** 2).toFixed(1) : '—';
   if (ultimo && perfil.meta) {
-    const falta = +(perfil.meta - ultimo.kg).toFixed(1);
-    $('#r-meta').textContent = falta === 0 ? '¡Lograda!' : `${falta > 0 ? '+' : ''}${falta} kg`;
+    const falta = +(mostrar(perfil.meta) - mostrar(ultimo.kg)).toFixed(1);
+    $('#r-meta').textContent = falta === 0 ? '¡Lograda!' : `${falta > 0 ? '+' : ''}${falta} ${unidadCuerpo()}`;
   } else $('#r-meta').textContent = '—';
 
   const desde = lunesDeEstaSemana();
@@ -237,13 +254,13 @@ function pintar() {
     ? `Tu último respaldo fue hace ${atraso} días.`
     : `Llevas ${atraso} días registrando y aún no tienes respaldo.`;
 
-  $('#grafico').innerHTML = grafico(pesos.map((p) => p.kg), 'Evolución del peso');
+  $('#grafico').innerHTML = grafico(pesos.map((p) => mostrar(p.kg)), 'Evolución del peso');
   $('#l-pesos').replaceChildren(...[...pesos].reverse().map((p) =>
-    item(`${p.kg} kg`, bonita(p.fecha),
+    item(`${mostrar(p.kg)} ${unidadCuerpo()}`, bonita(p.fecha),
       () => {
         const f = $('#f-peso');
         f.fecha.value = p.fecha;
-        f.kg.value = p.kg;
+        f.kg.value = mostrar(p.kg);
         modoEdicion('peso', p);
       },
       () => {
@@ -254,7 +271,7 @@ function pintar() {
 
   $('#l-entrenos').replaceChildren(...[...entrenos].reverse().map((e) => {
     const lineas = [bonita(e.fecha) + (e.minutos ? ` · ${e.minutos} min` : '')];
-    e.ejercicios.forEach((j) => lineas.push(`${j.nombre}: ${describir(j)}`));
+    e.ejercicios.forEach((j) => lineas.push(`${titulo(j)}: ${describir(j)}`));
     if (e.notas) lineas.push(e.notas);
     return item(e.tipo, lineas.join('\n'),
       () => { llenarEntreno(e); modoEdicion('entreno', e); },
@@ -271,7 +288,10 @@ function pintar() {
 
   const fp = $('#f-perfil');
   fp.estatura.value = perfil.estatura ?? '';
-  fp.meta.value = perfil.meta ?? '';
+  fp.unidad.value = unidadCuerpo();
+  fp.unidadCarga.value = perfil.unidadCarga || 'kg';
+  fp.meta.value = perfil.meta ? mostrar(perfil.meta) : '';
+  rotularUnidad(unidadCuerpo());
   fp.dias.value = perfil.dias ?? '';
   fp.descanso.value = perfil.descanso ?? '';
 }
@@ -279,11 +299,14 @@ function pintar() {
 function filaEjercicio(datos = {}) {
   const div = document.createElement('div');
   div.className = 'ejercicio';
-  div.innerHTML = `<input data-c="nombre" list="nombres" placeholder="Ejercicio" aria-label="Ejercicio">
+  div.innerHTML = `<input data-c="maquina" inputmode="numeric" placeholder="N.º máq." aria-label="Número de máquina">
+    <input data-c="nombre" list="nombres" placeholder="Ejercicio" aria-label="Ejercicio">
     <input data-c="series" type="number" min="1" inputmode="numeric" placeholder="Series" aria-label="Series">
     <input data-c="reps" type="number" min="1" inputmode="numeric" placeholder="Reps" aria-label="Repeticiones">
-    <input data-c="kg" type="number" min="0" step="any" inputmode="decimal" placeholder="Kg" aria-label="Kilos">`;
+    <input data-c="kg" type="number" min="0" step="any" inputmode="decimal" placeholder="Carga" aria-label="Carga">
+    <select data-c="u" aria-label="Unidad"><option>kg</option><option>lb</option></select>`;
   div.querySelectorAll('input').forEach((i) => (i.value = datos[i.dataset.c] ?? ''));
+  div.querySelector('select').value = datos.u || (datos.nombre ? 'kg' : estado.perfil.unidadCarga || 'kg');
   if (datos.nombre) div.dataset.original = JSON.stringify(datos);
   $('#ejercicios').append(div);
 }
@@ -318,11 +341,11 @@ function aCSV() {
     if (/^[=+\-@]/.test(t)) t = "'" + t; // evita que Excel lo lea como fórmula
     return `"${t.replaceAll('"', '""')}"`;
   };
-  const filas = [['registro', 'fecha', 'peso_kg', 'tipo', 'minutos', 'ejercicio', 'series', 'reps', 'carga_kg', 'notas']];
+  const filas = [['registro', 'fecha', 'peso_kg', 'tipo', 'minutos', 'ejercicio', 'maquina', 'series', 'reps', 'carga', 'unidad_carga', 'notas']];
   estado.pesos.forEach((p) => filas.push(['peso', p.fecha, p.kg]));
   estado.entrenos.forEach((e) => {
-    (e.ejercicios.length ? e.ejercicios : [{}]).flatMap((j) => j.sets ? j.sets.map((s) => ({ nombre: j.nombre, series: 1, ...s })) : [j]).forEach((j) =>
-      filas.push(['entreno', e.fecha, '', e.tipo, e.minutos, j.nombre, j.series, j.reps, j.kg, e.notas]));
+    (e.ejercicios.length ? e.ejercicios : [{}]).flatMap((j) => j.sets ? j.sets.map((s) => ({ nombre: j.nombre, maquina: j.maquina, u: j.u, series: 1, ...s })) : [j]).forEach((j) =>
+      filas.push(['entreno', e.fecha, '', e.tipo, e.minutos, j.nombre, j.maquina, j.series, j.reps, j.kg, j.u || (j.kg ? 'kg' : ''), e.notas]));
   });
   return '\ufeff' + filas.map((f) => f.map(celda).join(',')).join('\n');
 }
@@ -339,7 +362,7 @@ document.querySelectorAll('nav button').forEach((boton) => {
 $('#f-peso').onsubmit = (ev) => {
   ev.preventDefault();
   const f = ev.target;
-  const nuevo = { fecha: f.fecha.value, kg: Number(f.kg.value) };
+  const nuevo = { fecha: f.fecha.value, kg: Math.round(aKg(f.kg.value, unidadCuerpo()) * 100) / 100 };
   const previo = editando.peso;
   // Un solo peso por día
   const choca = estado.pesos.find((p) => p.fecha === nuevo.fecha && p !== previo);
@@ -354,17 +377,17 @@ $('#f-entreno').onsubmit = (ev) => {
   const f = ev.target;
   const ejercicios = [...document.querySelectorAll('.ejercicio')]
     .map((fila) => {
-      const j = Object.fromEntries([...fila.querySelectorAll('input')].map((i) => [i.dataset.c, i.value.trim()]));
+      const j = Object.fromEntries([...fila.querySelectorAll('input, select')].map((i) => [i.dataset.c, i.value.trim()]));
       const antes = fila.dataset.original && JSON.parse(fila.dataset.original);
-      const igual = antes && ['nombre', 'series', 'reps', 'kg'].every((c) => String(antes[c] ?? '') === j[c]);
+      const igual = antes && ['maquina', 'nombre', 'series', 'reps', 'kg'].every((c) => String(antes[c] ?? '') === j[c]) && (antes.u || 'kg') === j.u;
       return igual ? antes : j;
     })
     .filter((j) => j.nombre);
   const nuevo = { fecha: f.fecha.value, tipo: f.tipo.value.trim(), minutos: f.minutos.value, notas: f.notas.value.trim(), ejercicios };
   estado.entrenos = [...estado.entrenos.filter((e) => e !== editando.entreno), nuevo].sort(porFecha);
   const records = ejercicios.filter((j) => {
-    const antes = mejorCarga(j.nombre, nuevo);
-    return antes && Number(j.kg) > antes;
+    const antes = mejorCarga(j.nombre, j.maquina, nuevo);
+    return antes && aKg(j.kg, j.u) > antes + 0.01;
   });
   cancelar('entreno');
   $('#manual').open = false;
@@ -374,13 +397,22 @@ $('#f-entreno').onsubmit = (ev) => {
 $('#f-perfil').onsubmit = (ev) => {
   ev.preventDefault();
   const f = ev.target;
-  estado.perfil = { estatura: Number(f.estatura.value) || null, meta: Number(f.meta.value) || null, dias: Number(f.dias.value) || null, descanso: Number(f.descanso.value) || null };
+  estado.perfil = { estatura: Number(f.estatura.value) || null, meta: Math.round(aKg(f.meta.value, f.unidad.value) * 100) / 100 || null,
+    unidad: f.unidad.value, unidadCarga: f.unidadCarga.value, dias: Number(f.dias.value) || null, descanso: Number(f.descanso.value) || null };
+  cancelar('peso');
   guardar('Perfil guardado');
 };
 
 document.querySelectorAll('.cancelar').forEach((b) => (b.onclick = () => cancelar(b.closest('form').id.slice(2))));
 $('#add-ejercicio').onclick = () => filaEjercicio();
 $('#sel-ejercicio').onchange = pintarEjercicio;
+// Al cambiar de unidad se convierte la meta que ya estaba escrita
+$('#f-perfil').unidad.onchange = (ev) => {
+  const u = ev.target.value;
+  const meta = $('#f-perfil').meta;
+  if (estado.perfil.meta && Number(meta.value) === mostrar(estado.perfil.meta)) meta.value = deKg(estado.perfil.meta, u);
+  rotularUnidad(u);
+};
 $('#mes-antes').onclick = () => { mes = new Date(mes.getFullYear(), mes.getMonth() - 1, 1); pintarCalendario(); };
 $('#mes-despues').onclick = () => { mes = new Date(mes.getFullYear(), mes.getMonth() + 1, 1); pintarCalendario(); };
 $('#exp-json').onclick = respaldar;

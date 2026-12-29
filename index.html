@@ -37,7 +37,7 @@
       <h1>Peso</h1>
       <form id="f-peso">
         <label>Fecha <input type="date" name="fecha" required></label>
-        <label>Peso (kg) <input type="number" name="kg" step="0.1" min="20" max="400" inputmode="decimal" required></label>
+        <label>Peso (<span class="u-cuerpo">kg</span>) <input type="number" name="kg" step="0.1" min="20" max="400" inputmode="decimal" required></label>
         <button>Guardar peso</button>
         <button type="button" class="secundario cancelar" hidden>Cancelar edición</button>
       </form>
@@ -88,13 +88,15 @@
     <section id="perfil" class="vista">
       <h1>Perfil</h1>
       <form id="f-perfil">
-        <label>Estatura (cm) <input type="number" name="estatura" min="80" max="250" inputmode="numeric"></label>
-        <label>Peso meta (kg) <input type="number" name="meta" step="0.1" min="20" max="400" inputmode="decimal"></label>
+        <label>Estatura (cm) <input type="number" name="estatura" step="0.1" min="80" max="250" inputmode="decimal"></label>
+        <label>Peso meta (<span class="u-cuerpo">kg</span>) <input type="number" name="meta" step="0.1" min="20" max="400" inputmode="decimal"></label>
         <label>Meta de días por semana <input type="number" name="dias" min="1" max="7" inputmode="numeric"></label>
         <label>Descanso entre series (segundos)
           <input type="number" name="descanso" min="10" max="600" inputmode="numeric" list="descansos" placeholder="90">
           <datalist id="descansos"><option value="30"><option value="60"><option value="90"><option value="120"><option value="180"></datalist>
         </label>
+        <label>Mi peso corporal en <select name="unidad"><option value="kg">Kilos (kg)</option><option value="lb">Libras (lb)</option></select></label>
+        <label>Pesas y máquinas en <select name="unidadCarga"><option value="kg">Kilos (kg)</option><option value="lb">Libras (lb)</option></select></label>
         <button>Guardar perfil</button>
       </form>
       <h2>Tus datos</h2>

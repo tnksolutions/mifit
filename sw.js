@@ -1,5 +1,5 @@
 // Permite abrir la app sin internet. Sube el número de versión cuando cambies archivos.
-const CACHE = 'mifit-v5';
+const CACHE = 'mifit-v8';
 const ARCHIVOS = ['./', 'index.html', 'styles.css', 'db.js', 'app.js', 'sesion.js', 'barlow.woff2', 'barlow-condensed.woff2', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

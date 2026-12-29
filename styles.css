@@ -41,7 +41,8 @@ button.secundario { background:transparent; color:var(--texto); border:1px solid
 :focus-visible { outline:3px solid var(--acento); outline-offset:2px; }
 .ejercicio { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--borde); }
 .ejercicio input { margin:0; }
-.ejercicio input:first-child { grid-column:1 / -1; }
+.ejercicio input[data-c=maquina] { grid-column:1; }
+.ejercicio input[data-c=nombre] { grid-column:2 / -1; }
 
 ul { list-style:none; padding:0; }
 ul:empty::after { content:'Aún no hay registros. El primero aparecerá aquí.'; display:block; text-align:center; color:var(--suave); padding:20px; }
@@ -86,7 +87,11 @@ li svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2
 button.enlace { background:transparent; color:var(--suave); }
 .cabecera button { width:auto; margin:0; padding-left:0; }
 .ej { margin-bottom:12px; }
-.ej > input { margin:0 0 10px; }
+.cabeza { display:grid; grid-template-columns:96px 1fr; gap:8px; margin-bottom:10px; }
+.cabeza input { margin:0; }
+.unidades { display:flex; gap:8px; margin-bottom:10px; }
+.unidades button { margin:0; min-height:44px; padding:8px; background:transparent; color:var(--suave); border:1px solid var(--borde); }
+.unidades button[aria-pressed=true] { background:var(--acento); border-color:var(--acento); color:var(--sobre-acento); }
 .pista { margin:0 0 10px; color:var(--suave); font-size:.95rem; }
 .serie { display:grid; grid-template-columns:20px 1fr 1fr 52px; gap:8px; align-items:center; margin-bottom:8px; }
 .serie input { margin:0; }
