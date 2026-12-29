@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MiFit">
+  <meta name="theme-color" content="#0f766e">
+  <title>MiFit</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <section id="inicio" class="vista activa">
+      <h1>Inicio</h1>
+      <div class="tarjetas">
+        <div class="tarjeta"><span>Último peso</span><strong id="r-peso">—</strong></div>
+        <div class="tarjeta"><span>IMC</span><strong id="r-imc">—</strong></div>
+        <div class="tarjeta"><span>Días esta semana</span><strong id="r-dias">0</strong></div>
+        <div class="tarjeta"><span>Para tu meta</span><strong id="r-meta">—</strong></div>
+      </div>
+    </section>
+
+    <section id="peso" class="vista">
+      <h1>Peso</h1>
+      <form id="f-peso">
+        <label>Fecha <input type="date" name="fecha" required></label>
+        <label>Peso (kg) <input type="number" name="kg" step="0.1" min="20" max="400" inputmode="decimal" required></label>
+        <button>Guardar peso</button>
+      </form>
+      <div id="grafico"></div>
+      <ul id="l-pesos"></ul>
+    </section>
+
+    <section id="entrenos" class="vista">
+      <h1>Entrenos</h1>
+      <form id="f-entreno">
+        <label>Fecha <input type="date" name="fecha" required></label>
+        <label>Tipo <input name="tipo" placeholder="Pecho, pierna, cardio…" required></label>
+        <label>Duración (min) <input type="number" name="minutos" min="1" max="600" inputmode="numeric"></label>
+        <div id="ejercicios"></div>
+        <button type="button" id="add-ejercicio" class="secundario">+ Ejercicio</button>
+        <label>Notas <textarea name="notas" rows="2"></textarea></label>
+        <button>Guardar entreno</button>
+      </form>
+      <ul id="l-entrenos"></ul>
+    </section>
+
+    <section id="perfil" class="vista">
+      <h1>Perfil</h1>
+      <form id="f-perfil">
+        <label>Estatura (cm) <input type="number" name="estatura" min="80" max="250" inputmode="numeric"></label>
+        <label>Peso meta (kg) <input type="number" name="meta" step="0.1" min="20" max="400" inputmode="decimal"></label>
+        <button>Guardar perfil</button>
+      </form>
+      <h2>Tus datos</h2>
+      <button id="exp-json" class="secundario">Exportar respaldo (JSON)</button>
+      <button id="exp-csv" class="secundario">Exportar a Excel (CSV)</button>
+      <label class="archivo">Restaurar respaldo <input type="file" id="imp" accept=".json,application/json"></label>
+    </section>
+  </main>
+
+  <nav>
+    <button data-vista="inicio" class="activa">Inicio</button>
+    <button data-vista="peso">Peso</button>
+    <button data-vista="entrenos">Entrenos</button>
+    <button data-vista="perfil">Perfil</button>
+  </nav>
+
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
