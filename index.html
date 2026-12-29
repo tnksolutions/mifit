@@ -15,13 +15,20 @@
   <main>
     <section id="inicio" class="vista activa">
       <h1>Inicio</h1>
+      <div class="tarjeta alerta" id="alerta-respaldo" hidden>
+        <span id="alerta-texto"></span>
+        <button id="alerta-boton">Exportar respaldo ahora</button>
+      </div>
       <div class="tarjeta principal"><span>Último peso</span><strong id="r-peso">—</strong></div>
       <div class="tarjetas">
         <div class="tarjeta"><span>IMC</span><strong id="r-imc">—</strong></div>
         <div class="tarjeta"><span>Para tu meta</span><strong id="r-meta">—</strong></div>
       </div>
       <div class="tarjeta">
-        <span>Días entrenados esta semana</span><strong id="r-dias">0</strong>
+        <div class="meta-semana">
+          <div><span>Días entrenados esta semana</span><strong id="r-dias">0</strong></div>
+          <svg id="anillo" viewBox="0 0 36 36" aria-hidden="true" hidden><circle cx="18" cy="18" r="15.9"/><circle id="avance" cx="18" cy="18" r="15.9" pathLength="100"/></svg>
+        </div>
         <div class="semana" id="semana"></div>
       </div>
     </section>
@@ -32,13 +39,15 @@
         <label>Fecha <input type="date" name="fecha" required></label>
         <label>Peso (kg) <input type="number" name="kg" step="0.1" min="20" max="400" inputmode="decimal" required></label>
         <button>Guardar peso</button>
+        <button type="button" class="secundario cancelar" hidden>Cancelar edición</button>
       </form>
-      <div id="grafico"></div>
+      <div id="grafico" class="grafico"></div>
       <ul id="l-pesos"></ul>
     </section>
 
     <section id="entrenos" class="vista">
       <h1>Entrenos</h1>
+      <div id="repetir" class="chips"></div>
       <form id="f-entreno">
         <label>Fecha <input type="date" name="fecha" required></label>
         <label>Tipo <input name="tipo" placeholder="Pecho, pierna, cardio…" required></label>
@@ -47,7 +56,16 @@
         <button type="button" id="add-ejercicio" class="secundario">+ Ejercicio</button>
         <label>Notas <textarea name="notas" rows="2"></textarea></label>
         <button>Guardar entreno</button>
+        <button type="button" class="secundario cancelar" hidden>Cancelar edición</button>
       </form>
+      <datalist id="nombres"></datalist>
+      <div id="progreso" hidden>
+        <h2>Progreso por ejercicio</h2>
+        <label>Ejercicio <select id="sel-ejercicio"></select></label>
+        <p id="record"></p>
+        <div id="grafico-ejercicio" class="grafico"></div>
+      </div>
+      <h2>Historial</h2>
       <ul id="l-entrenos"></ul>
     </section>
 
@@ -56,6 +74,7 @@
       <form id="f-perfil">
         <label>Estatura (cm) <input type="number" name="estatura" min="80" max="250" inputmode="numeric"></label>
         <label>Peso meta (kg) <input type="number" name="meta" step="0.1" min="20" max="400" inputmode="decimal"></label>
+        <label>Meta de días por semana <input type="number" name="dias" min="1" max="7" inputmode="numeric"></label>
         <button>Guardar perfil</button>
       </form>
       <h2>Tus datos</h2>

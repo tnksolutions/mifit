@@ -5,6 +5,14 @@ PWA personal para registrar peso, estatura y entrenamientos. Los datos se guarda
 ## Diseño
 Estilo basado en el perfil "Fitness/Gym App" de [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill): fondo oscuro, naranja `#F97316`, verde `#22C55E` y tipografías Barlow / Barlow Condensed (licencia OFL), incluidas para que funcionen sin internet. Los colores están en `:root` dentro de `styles.css`.
 
+## Funciones
+- Peso diario con gráfico, IMC y peso meta.
+- Entrenos con ejercicios; **Repetir** copia el último de cada tipo.
+- Progreso y récord por ejercicio (carga máxima por día). Usa siempre el mismo nombre.
+- Editar y borrar registros.
+- Meta de días por semana.
+- Aviso si pasan 14 días sin exportar el respaldo JSON (el CSV no cuenta).
+
 ## Publicar en GitHub Pages
 1. Crea un repositorio (con cuenta gratuita debe ser público) y sube estos archivos a la raíz.
 2. Settings → Pages → Source: "Deploy from a branch" → rama `main`, carpeta `/ (root)`.
