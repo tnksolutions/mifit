@@ -47,7 +47,28 @@
 
     <section id="entrenos" class="vista">
       <h1>Entrenos</h1>
+      <button id="empezar">Empezar entrenamiento</button>
       <div id="repetir" class="chips"></div>
+      <datalist id="nombres"></datalist>
+
+      <div class="tarjeta">
+        <div class="mes">
+          <button type="button" id="mes-antes" class="secundario" aria-label="Mes anterior">‹</button>
+          <strong id="mes-titulo"></strong>
+          <button type="button" id="mes-despues" class="secundario" aria-label="Mes siguiente">›</button>
+        </div>
+        <div class="calendario" id="calendario"></div>
+        <div id="dia-detalle"></div>
+      </div>
+
+      <div id="progreso" hidden>
+        <h2>Progreso por ejercicio</h2>
+        <label>Ejercicio <select id="sel-ejercicio"></select></label>
+        <p id="record"></p>
+        <div id="grafico-ejercicio" class="grafico"></div>
+      </div>
+      <details id="manual">
+        <summary>Registrar o editar a mano</summary>
       <form id="f-entreno">
         <label>Fecha <input type="date" name="fecha" required></label>
         <label>Tipo <input name="tipo" placeholder="Pecho, pierna, cardio…" required></label>
@@ -58,13 +79,8 @@
         <button>Guardar entreno</button>
         <button type="button" class="secundario cancelar" hidden>Cancelar edición</button>
       </form>
-      <datalist id="nombres"></datalist>
-      <div id="progreso" hidden>
-        <h2>Progreso por ejercicio</h2>
-        <label>Ejercicio <select id="sel-ejercicio"></select></label>
-        <p id="record"></p>
-        <div id="grafico-ejercicio" class="grafico"></div>
-      </div>
+      </details>
+
       <h2>Historial</h2>
       <ul id="l-entrenos"></ul>
     </section>
@@ -75,6 +91,10 @@
         <label>Estatura (cm) <input type="number" name="estatura" min="80" max="250" inputmode="numeric"></label>
         <label>Peso meta (kg) <input type="number" name="meta" step="0.1" min="20" max="400" inputmode="decimal"></label>
         <label>Meta de días por semana <input type="number" name="dias" min="1" max="7" inputmode="numeric"></label>
+        <label>Descanso entre series (segundos)
+          <input type="number" name="descanso" min="10" max="600" inputmode="numeric" list="descansos" placeholder="90">
+          <datalist id="descansos"><option value="30"><option value="60"><option value="90"><option value="120"><option value="180"></datalist>
+        </label>
         <button>Guardar perfil</button>
       </form>
       <h2>Tus datos</h2>
@@ -91,9 +111,38 @@
     <button data-vista="perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
   </nav>
 
+  <div id="sesion" class="capa" hidden>
+    <div class="contenido">
+      <div class="cabecera">
+        <button type="button" id="s-volver" class="enlace">‹ Volver</button>
+        <strong id="s-tiempo">0:00</strong>
+      </div>
+      <label>Tipo <input id="s-tipo" placeholder="Pecho, pierna…"></label>
+      <div id="s-ejercicios"></div>
+      <button type="button" id="s-agregar" class="secundario">+ Ejercicio</button>
+      <button type="button" id="s-terminar">Terminar y guardar</button>
+      <button type="button" id="s-descartar" class="enlace">Descartar</button>
+    </div>
+  </div>
+
+  <div id="descanso" class="capa" role="dialog" aria-label="Descanso" hidden>
+    <span class="titulo">Descanso</span>
+    <div class="aro">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9"/><circle id="d-avance" cx="18" cy="18" r="15.9" pathLength="100"/></svg>
+      <strong id="d-resta"></strong>
+    </div>
+    <span>Sigue</span>
+    <strong id="d-proximo"></strong>
+    <div class="botones">
+      <button type="button" id="d-mas" class="secundario">+15 s</button>
+      <button type="button" id="d-saltar">Saltar</button>
+    </div>
+  </div>
+
   <div id="aviso" role="status"></div>
 
   <script src="db.js"></script>
   <script src="app.js"></script>
+  <script src="sesion.js"></script>
 </body>
 </html>

@@ -78,3 +78,41 @@ li svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2
 .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
 .chips button { width:auto; margin:0; padding:8px 14px; min-height:44px; background:transparent; color:var(--texto); border:1px solid var(--acento); border-radius:999px; }
 #record { margin:0; color:var(--suave); }
+
+.capa { position:fixed; inset:0; z-index:5; overflow-y:auto; background:var(--fondo); padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+.contenido { max-width:520px; margin:0 auto; }
+.cabecera { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.cabecera strong { font-size:1.8rem; font-variant-numeric:tabular-nums; }
+button.enlace { background:transparent; color:var(--suave); }
+.cabecera button { width:auto; margin:0; padding-left:0; }
+.ej { margin-bottom:12px; }
+.ej > input { margin:0 0 10px; }
+.pista { margin:0 0 10px; color:var(--suave); font-size:.95rem; }
+.serie { display:grid; grid-template-columns:20px 1fr 1fr 52px; gap:8px; align-items:center; margin-bottom:8px; }
+.serie input { margin:0; }
+.serie button { margin:0; padding:0; background:transparent; color:var(--suave); border:1px solid var(--borde); }
+.serie.hecha button { background:var(--logro); border-color:var(--logro); color:var(--sobre-acento); }
+.serie.hecha input { border-color:var(--logro); }
+#descanso { z-index:6; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; color:var(--suave); }
+#descanso strong { color:var(--texto); font-size:1.8rem; }
+#descanso .titulo { font-size:1.2rem; text-transform:uppercase; letter-spacing:.15em; }
+.aro { position:relative; width:min(70vw, 260px); aspect-ratio:1; margin:20px 0; }
+.aro svg { width:100%; height:100%; transform:rotate(-90deg); fill:none; stroke-width:2.2; }
+.aro circle { stroke:var(--borde); }
+.aro #d-avance { stroke:var(--acento); stroke-dasharray:100; stroke-linecap:round; }
+.aro strong { position:absolute; inset:0; display:grid; place-items:center; font-variant-numeric:tabular-nums; }
+#descanso .aro strong { font-size:4.5rem; }
+.botones { display:flex; gap:12px; width:min(100%, 320px); margin-top:24px; }
+#aviso { z-index:10; text-align:center; }
+.mes { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.mes strong::first-letter { text-transform:uppercase; }
+.mes strong { font-size:1.4rem; }
+.mes button { width:44px; min-height:44px; margin:0; padding:0; }
+.calendario { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; color:var(--suave); }
+.calendario button { min-height:44px; margin:0; padding:0; background:transparent; color:var(--texto); border:1px solid transparent; }
+.calendario button.hecho { background:var(--logro); color:var(--sobre-acento); }
+.calendario button.hoy { border-color:var(--acento); }
+.calendario button.elegido { outline:2px solid var(--texto); }
+#dia-detalle { margin-top:10px; white-space:pre-line; color:var(--suave); font-size:.95rem; }
+details { margin-top:16px; }
+summary { min-height:44px; padding:10px 0; cursor:pointer; }

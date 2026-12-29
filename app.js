@@ -8,12 +8,12 @@ const bonita = (f) => new Date(f + 'T12:00').toLocaleDateString('es-PE', { day: 
 const porFecha = (a, b) => a.fecha.localeCompare(b.fecha);
 
 let temporizador;
-function avisar(texto) {
+function avisar(texto, ms = 2000) {
   const a = $('#aviso');
   a.textContent = texto;
   a.classList.add('visible');
   clearTimeout(temporizador);
-  temporizador = setTimeout(() => a.classList.remove('visible'), 2000);
+  temporizador = setTimeout(() => a.classList.remove('visible'), ms);
 }
 
 async function guardar(mensaje = 'Guardado') {
@@ -137,14 +137,46 @@ function pintarRepetir() {
   $('#repetir').replaceChildren(...[...ultimos.values()].slice(0, 6).map((e) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = `Repetir ${e.tipo}`;
-    b.onclick = () => {
-      cancelar('entreno');
-      llenarEntreno({ ...e, fecha: hoy(), notas: '' });
-      avisar('Ajusta lo que cambió y guarda');
-    };
+    b.textContent = `Entrenar ${e.tipo}`;
+    b.onclick = () => empezar(e);
     return b;
   }));
+  $('#empezar').textContent = estado.sesion ? 'Continuar entrenamiento' : 'Empezar entrenamiento';
+}
+
+let mes = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let diaElegido = null;
+
+function pintarCalendario() {
+  $('#mes-titulo').textContent = mes.toLocaleDateString('es-PE', { month: 'long', year: 'numeric' });
+  const vacias = (mes.getDay() + 6) % 7;
+  const total = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
+  const fechas = new Set(estado.entrenos.map((e) => e.fecha));
+  const celdas = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l) => Object.assign(document.createElement('span'), { textContent: l }));
+  for (let i = 0; i < vacias; i++) celdas.push(document.createElement('span'));
+  for (let d = 1; d <= total; d++) {
+    const iso = aISO(new Date(mes.getFullYear(), mes.getMonth(), d));
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = d;
+    b.setAttribute('aria-label', `${bonita(iso)}${fechas.has(iso) ? ', entrenado' : ''}`);
+    b.classList.toggle('hecho', fechas.has(iso));
+    b.classList.toggle('hoy', iso === hoy());
+    b.classList.toggle('elegido', iso === diaElegido);
+    b.onclick = () => { diaElegido = iso; pintarCalendario(); };
+    celdas.push(b);
+  }
+  $('#calendario').replaceChildren(...celdas);
+
+  const detalle = $('#dia-detalle');
+  const delMes = [...fechas].filter((f) => f.startsWith(aISO(mes).slice(0, 7))).length;
+  const lineas = [`${delMes} ${delMes === 1 ? 'día entrenado' : 'días entrenados'} en el mes`];
+  if (diaElegido?.startsWith(aISO(mes).slice(0, 7))) {
+    const delDia = estado.entrenos.filter((e) => e.fecha === diaElegido);
+    lineas.push('', bonita(diaElegido) + (delDia.length ? '' : ': descanso'));
+    delDia.forEach((e) => lineas.push(e.tipo, ...e.ejercicios.map((j) => `· ${j.nombre}: ${describir(j)}`)));
+  }
+  detalle.textContent = lineas.join('\n');
 }
 
 function llenarEntreno(e) {
@@ -160,6 +192,7 @@ function llenarEntreno(e) {
 function modoEdicion(cual, registro) {
   editando[cual] = registro;
   const f = $('#f-' + cual);
+  if (cual === 'entreno') $('#manual').open = true;
   f.querySelector('.cancelar').hidden = false;
   f.scrollIntoView({ behavior: 'smooth' });
 }
@@ -221,7 +254,7 @@ function pintar() {
 
   $('#l-entrenos').replaceChildren(...[...entrenos].reverse().map((e) => {
     const lineas = [bonita(e.fecha) + (e.minutos ? ` · ${e.minutos} min` : '')];
-    e.ejercicios.forEach((j) => lineas.push(`${j.nombre}: ${j.series || '?'}×${j.reps || '?'}${j.kg ? ` · ${j.kg} kg` : ''}`));
+    e.ejercicios.forEach((j) => lineas.push(`${j.nombre}: ${describir(j)}`));
     if (e.notas) lineas.push(e.notas);
     return item(e.tipo, lineas.join('\n'),
       () => { llenarEntreno(e); modoEdicion('entreno', e); },
@@ -234,11 +267,13 @@ function pintar() {
 
   pintarRepetir();
   pintarProgreso();
+  pintarCalendario();
 
   const fp = $('#f-perfil');
   fp.estatura.value = perfil.estatura ?? '';
   fp.meta.value = perfil.meta ?? '';
   fp.dias.value = perfil.dias ?? '';
+  fp.descanso.value = perfil.descanso ?? '';
 }
 
 function filaEjercicio(datos = {}) {
@@ -249,6 +284,7 @@ function filaEjercicio(datos = {}) {
     <input data-c="reps" type="number" min="1" inputmode="numeric" placeholder="Reps" aria-label="Repeticiones">
     <input data-c="kg" type="number" min="0" step="any" inputmode="decimal" placeholder="Kg" aria-label="Kilos">`;
   div.querySelectorAll('input').forEach((i) => (i.value = datos[i.dataset.c] ?? ''));
+  if (datos.nombre) div.dataset.original = JSON.stringify(datos);
   $('#ejercicios').append(div);
 }
 
@@ -269,6 +305,7 @@ async function exportar(nombre, contenido, tipo) {
 
 async function respaldar() {
   const copia = { ...estado, ultimoRespaldo: hoy() };
+  delete copia.sesion;
   if (await exportar(`mifit-${hoy()}.json`, JSON.stringify(copia, null, 2), 'application/json')) {
     estado.ultimoRespaldo = hoy();
     await guardar('Respaldo exportado');
@@ -284,7 +321,7 @@ function aCSV() {
   const filas = [['registro', 'fecha', 'peso_kg', 'tipo', 'minutos', 'ejercicio', 'series', 'reps', 'carga_kg', 'notas']];
   estado.pesos.forEach((p) => filas.push(['peso', p.fecha, p.kg]));
   estado.entrenos.forEach((e) => {
-    (e.ejercicios.length ? e.ejercicios : [{}]).forEach((j) =>
+    (e.ejercicios.length ? e.ejercicios : [{}]).flatMap((j) => j.sets ? j.sets.map((s) => ({ nombre: j.nombre, series: 1, ...s })) : [j]).forEach((j) =>
       filas.push(['entreno', e.fecha, '', e.tipo, e.minutos, j.nombre, j.series, j.reps, j.kg, e.notas]));
   });
   return '\ufeff' + filas.map((f) => f.map(celda).join(',')).join('\n');
@@ -316,24 +353,36 @@ $('#f-entreno').onsubmit = (ev) => {
   ev.preventDefault();
   const f = ev.target;
   const ejercicios = [...document.querySelectorAll('.ejercicio')]
-    .map((fila) => Object.fromEntries([...fila.querySelectorAll('input')].map((i) => [i.dataset.c, i.value.trim()])))
+    .map((fila) => {
+      const j = Object.fromEntries([...fila.querySelectorAll('input')].map((i) => [i.dataset.c, i.value.trim()]));
+      const antes = fila.dataset.original && JSON.parse(fila.dataset.original);
+      const igual = antes && ['nombre', 'series', 'reps', 'kg'].every((c) => String(antes[c] ?? '') === j[c]);
+      return igual ? antes : j;
+    })
     .filter((j) => j.nombre);
   const nuevo = { fecha: f.fecha.value, tipo: f.tipo.value.trim(), minutos: f.minutos.value, notas: f.notas.value.trim(), ejercicios };
   estado.entrenos = [...estado.entrenos.filter((e) => e !== editando.entreno), nuevo].sort(porFecha);
+  const records = ejercicios.filter((j) => {
+    const antes = mejorCarga(j.nombre, nuevo);
+    return antes && Number(j.kg) > antes;
+  });
   cancelar('entreno');
-  guardar();
+  $('#manual').open = false;
+  guardar(records.length ? `🏆 Nuevo récord: ${records.map((j) => j.nombre).join(', ')}` : 'Guardado');
 };
 
 $('#f-perfil').onsubmit = (ev) => {
   ev.preventDefault();
   const f = ev.target;
-  estado.perfil = { estatura: Number(f.estatura.value) || null, meta: Number(f.meta.value) || null, dias: Number(f.dias.value) || null };
+  estado.perfil = { estatura: Number(f.estatura.value) || null, meta: Number(f.meta.value) || null, dias: Number(f.dias.value) || null, descanso: Number(f.descanso.value) || null };
   guardar('Perfil guardado');
 };
 
 document.querySelectorAll('.cancelar').forEach((b) => (b.onclick = () => cancelar(b.closest('form').id.slice(2))));
 $('#add-ejercicio').onclick = () => filaEjercicio();
 $('#sel-ejercicio').onchange = pintarEjercicio;
+$('#mes-antes').onclick = () => { mes = new Date(mes.getFullYear(), mes.getMonth() - 1, 1); pintarCalendario(); };
+$('#mes-despues').onclick = () => { mes = new Date(mes.getFullYear(), mes.getMonth() + 1, 1); pintarCalendario(); };
 $('#exp-json').onclick = respaldar;
 $('#alerta-boton').onclick = respaldar;
 $('#exp-csv').onclick = () => exportar(`mifit-${hoy()}.csv`, aCSV(), 'text/csv');
@@ -349,7 +398,8 @@ $('#imp').onchange = async (ev) => {
   ev.target.value = '';
 };
 
-(async () => {
+// Se espera a que carguen todos los scripts (pintar usa funciones de sesion.js)
+addEventListener('DOMContentLoaded', async () => {
   try { estado = await DB.leer(); }
   catch (e) { alert('No se pudieron leer los datos: ' + e.message); return; }
   document.querySelectorAll('input[type=date]').forEach((i) => (i.value = hoy()));
@@ -359,4 +409,4 @@ $('#imp').onchange = async (ev) => {
   // Pide al navegador que no borre los datos si falta espacio
   navigator.storage?.persist?.();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-})();
+});
